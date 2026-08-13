@@ -1,0 +1,146 @@
+IperfTestRunner - Instrucoes de instalacao e uso
+Criado por Rafael Diego
+=====================================================
+
+O QUE E
+--------
+Programa que roda testes de iperf3 direto do notebook do tecnico, apontando
+para o IP do servidor de teste (que muda a cada circuito/cliente). Mostra
+throughput e latencia ao vivo num grafico, avalia o resultado contra
+criterios de aprovacao (throughput minimo, jitter maximo, perda maxima,
+retransmissoes maximas) e salva um relatorio por teste. Nao precisa de
+hardware fisico de teste na ponta do cliente.
+
+
+ARQUIVOS DESTE PACOTE
+----------------------
+- IperfTestRunner.exe   -> o programa
+- iperf3.exe            -> binario oficial do iperf3 para Windows (build
+                            comunitario referenciado pelo proprio site
+                            iperf.fr, ja que o projeto original nao publica
+                            binario Windows)
+- cygwin1.dll            -> biblioteca necessaria para o iperf3.exe rodar
+- IperfTestRunner-CodeSigning.cer -> certificado usado para assinar o .exe
+                            (o mesmo do TCP Config Viewer - se ja confiou
+                            nele antes, nao precisa fazer de novo)
+
+
+PASSO 1 - Instalar o certificado (uma vez por notebook, se ainda nao fez)
+----------------------------------------------------------------------------
+Se este notebook ja rodou o TCP Config Viewer e voce ja confiou no
+certificado "Rafael Diego - Ferramentas Internas", pode pular este passo -
+o mesmo certificado assina os dois programas.
+
+Caso contrario, alguns notebooks tem o "Controle de Aplicativo Inteligente"
+(Smart App Control) que pode bloquear a execucao. Para evitar isso:
+
+    Import-Certificate -FilePath ".\IperfTestRunner-CodeSigning.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPublisher
+
+(executar como Administrador). Se mesmo assim for bloqueado, verifique se o
+Controle de Aplicativo Inteligente esta ativado em Configuracoes >
+Privacidade e seguranca > Seguranca do Windows > Controle de aplicativo e
+navegador, e desative se necessario (ATENCAO: em alguns notebooks isso so
+pode ser revertido formatando o Windows - avalie com o TI antes).
+
+
+PASSO 2 - Usar o programa
+----------------------------
+0. Ao abrir, escolha o modo no topo: "Modo Cliente" (para testar contra um
+   servidor iperf3 que ja existe em algum lugar) ou "Modo Servidor" (para
+   este notebook virar o servidor, e outra pessoa testar contra ele - util
+   para testar direto entre dois notebooks de tecnicos, sem depender de um
+   servidor central).
+
+MODO SERVIDOR
+----------------
+Preencha a Porta (padrao 5201) e, se quiser, o Bind address (IP local, caso
+o notebook tenha mais de uma rede). Clique em "Iniciar servidor" - ele fica
+escutando e mostra ao vivo cada conexao recebida e o resultado de cada
+teste, ate voce clicar em "Parar servidor". Aceita quantos testes de
+clientes diferentes chegarem, um de cada vez.
+
+Assim como no Modo Cliente, o throughput de cada teste recebido aparece ao
+vivo num grafico (alem do log de texto bruto do iperf3 logo abaixo), para
+acompanhar visualmente sem precisar ler os numeros linha a linha.
+
+Se o notebook que vai testar como cliente nao conseguir conectar, o
+Firewall do Windows pode estar bloqueando a porta. Use o botao "Liberar
+porta no Firewall" (pede confirmacao de Administrador) antes de iniciar o
+servidor.
+
+Ao clicar em "Parar servidor" (ou fechar o programa), o log completo da
+sessao e salvo automaticamente na pasta "Relatorios", com porta, horario
+de inicio/fim e quantidade de conexoes recebidas.
+
+MODO CLIENTE
+--------------
+1. Dê duplo clique em IperfTestRunner.exe (ou clique em "Modo Cliente")
+2. Preencha o campo "Servidor (IP:Porta)*" com o IP do servidor de teste
+   (porta padrao 5201 se nao informar)
+3. Ajuste os parametros: Protocolo (TCP/UDP), Duracao, Streams, Bandwidth
+   alvo, Reverse/Bidirecional. Marque "Modo Avancado" para Janela TCP, MSS,
+   ToS e Bind address.
+4. (Opcional) Preencha "Criterios de aprovacao" para ter um veredito
+   automatico de PASS/FAIL ao final do teste
+5. Clique em "Executar teste"
+
+Durante o teste, voce ve throughput e latencia atualizando ao vivo, com
+grafico de Throughput (Mbps, eixo esquerdo) e Latencia/RTT (ms, eixo
+direito) - a latencia vem de um ping rodando em paralelo ao teste, ja que o
+iperf3 nao mede RTT diretamente em testes TCP.
+
+Se o teste ficar mais de 8 segundos sem receber nenhum dado do servidor, o
+status fica vermelho avisando "Sem resposta ha Xs - confira IP, porta e
+Firewall do servidor" - util para perceber rapido um circuito com problema
+de conectividade, sem esperar o teste inteiro rodar.
+
+Ao final (ou ao clicar "Cancelar teste"), aparece uma faixa colorida com o
+veredito:
+    VERDE/AZUL = teste concluido (aprovado, ou sem criterios definidos)
+    VERMELHO   = reprovado - mostra qual criterio nao foi atendido
+
+Um relatorio .txt e salvo automaticamente na pasta "Relatorios" ao lado do
+.exe, com a saida bruta do iperf3 e o veredito - guarde junto com a
+documentacao do circuito testado. O botao "Salvar relatorio..." permite
+escolher outro local.
+
+PERFIS DE TESTE (TEMPLATES)
+------------------------------
+No Modo Cliente, o grupo "Perfil de teste" no topo permite salvar a
+configuracao atual (protocolo, duracao, streams, bandwidth, avancado,
+criterios de aprovacao etc) com um nome, e recarrega-la depois em outro
+teste. Util para nao redigitar sempre os mesmos parametros de um tipo de
+circuito recorrente. Os perfis ficam salvos como arquivos .txt na pasta
+"Perfis" ao lado do .exe.
+    - "Salvar perfil atual..." -> pede um nome e salva
+    - "Carregar perfil salvo" -> escolha no dropdown para preencher o
+      formulario inteiro de uma vez
+
+COMPARAR RELATORIOS
+----------------------
+O botao "Comparar relatorios..." (Modo Cliente) abre uma janela onde voce
+escolhe dois ou mais relatorios .txt ja salvos e ve lado a lado, numa
+tabela: servidor, protocolo, duracao, streams, status e veredito de cada
+um. Util para comparar varios circuitos testados no mesmo dia ou o antes/
+depois de uma correcao.
+
+
+LIMITACOES CONHECIDAS
+------------------------
+- Em testes --bidir (bidirecional), o grafico mostra o throughput combinado
+  das duas direcoes numa unica linha, sem separar upload de download.
+- Nem todo servidor iperf3 reporta retransmissoes/Cwnd para TCP (depende da
+  configuracao do lado servidor) - quando isso acontece, o card
+  "Retransmissoes/Perda" fica em branco, o que e esperado.
+- Servidores publicos de teste (usados so para validar o programa) podem
+  ficar ocupados com "server is busy" - isso e do servidor, nao do
+  programa.
+- O campo "Zero-copy" foi removido do Modo Avancado: esse binario do
+  iperf3 para Windows nao suporta essa funcao ("this OS does not support
+  sendfile"), entao a opcao sempre falharia.
+
+
+DUVIDAS
+--------
+Em caso de duvidas sobre esse pacote (gerado internamente), procure quem o
+distribuiu.

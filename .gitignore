@@ -1,0 +1,16 @@
+# Build artifacts (duplicados do que ja esta em Distribuir/)
+/IperfTestRunner.exe
+/IperfTestRunner-Pacote.zip
+/IperfTestRunner-CodeSigning.cer
+/cert-thumbprint.txt
+
+# Perfis e relatorios gerados pelo programa (dados de teste - nunca commitar)
+Perfis/
+Distribuir/Perfis/
+Relatorios/
+Distribuir/Relatorios/
+IperfTeste_*.txt
+
+# Lixo comum de build .NET, por seguranca
+bin/
+obj/
